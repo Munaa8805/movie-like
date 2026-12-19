@@ -3,34 +3,74 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    @apply bg-house text-ticket antialiased;
+  }
+  body {
+    @apply min-h-screen flex flex-col;
+  }
+  main {
+    @apply flex-1;
+  }
+  h1,
   h2 {
-    @apply mb-8 text-2xl font-bold text-gray-800 md:text-4xl;
+    @apply font-display font-extrabold leading-none tracking-tight text-ticket;
   }
   h1 {
-    @apply mb-2 text-xl font-bold text-gray-800 md:text-2xl;
+    @apply text-5xl md:text-7xl;
+  }
+  h2 {
+    @apply text-3xl md:text-4xl;
   }
   h3 {
-    @apply mb-2 text-xl font-semibold text-gray-800 md:text-xl;
+    @apply font-semibold text-ticket;
   }
-}
-.button-container {
-  @apply flex flex-col justify-center w-full space-y-6 text-white md:flex-row md:space-y-0 md:space-x-4;
-}
-.section-container {
-  @apply max-w-6xl mx-auto text-center;
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-beam;
+  }
 }
 
-.p {
-  @apply max-w-3xl mx-auto;
-}
-/* body {
-  background-image: url("./assets/bg-header-desktop.png");
-  background-repeat: no-repeat;
-  background-size: contain;
-}
-@media (max-width: 576px) {
-  body {
-    background-image: url("./assets/bg-header-mobile.png");
-  
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
-} */
+  .chip {
+    @apply inline-block rounded-full border border-seam px-3 py-1 text-sm text-ticket;
+  }
+}
+
+/* Marquee letterboard: the one loud thing on the site */
+.marquee {
+  --bulb-gap: 22px;
+  background: #2b2036;
+  box-shadow: inset 0 0 0 2px #46385a;
+}
+.marquee-bulbs {
+  height: 10px;
+  background-image: radial-gradient(circle, #f5b83d 3.5px, transparent 4.5px);
+  background-size: var(--bulb-gap) 10px;
+  background-position: 0 0;
+  animation: bulb-chase 1.2s steps(4) 3;
+}
+.marquee-tile {
+  @apply font-display font-black text-house;
+  background: #fff1cc;
+  box-shadow: 0 0 18px rgba(255, 241, 204, 0.35), inset 0 -3px 0 rgba(35, 26, 46, 0.15);
+}
+@keyframes bulb-chase {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: var(--bulb-gap) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-bulbs {
+    animation: none;
+  }
+  * {
+    transition: none !important;
+  }
+}

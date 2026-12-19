@@ -1,16 +1,18 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Sidebar from "../components/Sidebar";
 import AllMovies from "../components/AllMovies";
+import Spinner from "../components/Spinner";
 
 const Movies = () => {
   return (
-    <div className="container mx-auto grid grid-cols-1 md:grid-cols-30/70 gap-6 my-4">
-      <div className="bg-gray-200 h-[80vh]">
-        <Sidebar />
-      </div>
-      <div>
+    <div className="shell grid grid-cols-1 gap-8 py-10 md:grid-cols-genres-main md:gap-12">
+      {/* Genre and page live in the URL (?genre=&page=), read with useSearchParams */}
+      <Suspense fallback={null}>
+        <aside>
+          <Sidebar />
+        </aside>
         <AllMovies />
-      </div>
+      </Suspense>
     </div>
   );
 };

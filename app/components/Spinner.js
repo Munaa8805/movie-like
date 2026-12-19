@@ -1,20 +1,11 @@
 import React from "react";
 import ClipLoader from "react-spinners/ClipLoader";
 
-const override = {
-  display: "block",
-  margin: "0 auto",
-};
-
-const Spinner = ({ loading }) => {
+const Spinner = ({ loading = true }) => {
   return (
-    <ClipLoader
-      color="#3b82f6"
-      loading={loading}
-      cssOverride={override}
-      size={150}
-      aria-label="Loading Spinner"
-    />
+    <div className="grid place-items-center py-16">
+      <ClipLoader color="#F5B83D" loading={loading} size={48} aria-label="Loading" />
+    </div>
   );
 };
 

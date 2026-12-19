@@ -1,64 +1,105 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useGlobalContext } from "@/context/GlobalContext";
 import Spinner from "./Spinner";
 import Movie from "./Movie";
+import Pagination from "./Pagination";
+
+// TMDB's discover endpoint refuses pages above 500
+const MAX_PAGES = 500;
+
+export function moviesHref(genre, page) {
+  const params = new URLSearchParams();
+  if (genre) params.set("genre", genre);
+  if (page && page > 1) params.set("page", page);
+  const qs = params.toString();
+  return qs ? `/movies?${qs}` : "/movies";
+}
 
 const AllMovies = () => {
+  const searchParams = useSearchParams();
+  const genre = Number(searchParams.get("genre")) || null;
+  const page = Math.min(Math.max(Number(searchParams.get("page")) || 1, 1), MAX_PAGES);
+
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [datas, setDatas] = useState([]);
-  const { selectedGenre, globalGenresType } = useGlobalContext();
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalResults, setTotalResults] = useState(0);
+  const { globalGenresType } = useGlobalContext();
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchGenreMovies = async () => {
+      setLoading(true);
+      setError(null);
       try {
-        let url = `https://api.themoviedb.org/3/discover/movie?language=en-US&page=1&with_genres=${selectedGenre}`;
-        const options = {
+        const params = new URLSearchParams({
+          language: "en-US",
+          sort_by: "popularity.desc",
+          include_adult: "false",
+          page: String(page),
+        });
+        if (genre) params.set("with_genres", String(genre));
+
+        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?${params}`, {
           method: "GET",
+          signal: controller.signal,
           headers: {
             accept: "application/json",
             Authorization:
               "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJlOGI5M2NlZTg4ZjUxYTU1NWY2OTlmOTk2M2FlODUyYiIsInN1YiI6IjYyODliZDZiZmQxNDBiMDA1MDBjMDVjNiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.YPfcRUkflgj9IqMPO1S6SLW6wFJ7pprsFoXZIWtpmjI",
           },
-          next: {
-            revalidate: 120,
-          },
-        };
-        let res = await fetch(url, options);
+        });
         if (!res.ok) {
-          throw new Error("Failed to fetch data");
+          throw new Error(`TMDB returned ${res.status}`);
         }
-        let result = await res.json();
-        console.log("genre results", result);
-        setDatas(result.results);
-      } catch (error) {
-        console.log("Error fetching trending movies", error);
+        const result = await res.json();
+        setDatas(result.results || []);
+        setTotalPages(Math.min(result.total_pages || 1, MAX_PAGES));
+        setTotalResults(result.total_results || 0);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        console.log("Error fetching movies", err);
+        setDatas([]);
+        setError("Movies couldn't load. Check your connection and try again.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     fetchGenreMovies();
-  }, [selectedGenre]);
+    window.scrollTo({ top: 0 });
+    return () => controller.abort();
+  }, [genre, page]);
+
+  const genreName = globalGenresType.find((g) => g.id === genre)?.name;
 
   return (
     <div className="w-full">
-      <h2 className="text-center">
-        {globalGenresType.map((genre) => {
-          return genre.id === selectedGenre ? `${genre.name} movies ` : "";
-        })}
-      </h2>
+      <h1 className="text-4xl md:text-6xl">{genreName ? genreName : "Popular now"}</h1>
+      <p className="mt-2 text-muted">
+        {genreName
+          ? `${totalResults.toLocaleString()} ${genreName.toLowerCase()} movies, most popular first.`
+          : "Pick a genre to narrow the list."}
+      </p>
       {loading && <Spinner loading={loading} />}
-      {datas.length === 0 && (
-        <p className="text-center w-full text-xl">
-          No movie, Can you select from movie genre
-        </p>
+      {!loading && error && <p className="mt-10 text-muted">{error}</p>}
+      {!loading && !error && datas.length === 0 && (
+        <p className="mt-10 text-muted">No movies found on this page. Try another genre or go back to page 1.</p>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {datas &&
-          datas.map((movie) => {
-            return <Movie movie={movie} key={movie.id} />;
-          })}
-      </div>
+      {!loading && (
+        <>
+          <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
+            {datas.map((movie) => (
+              <li key={movie.id}>
+                <Movie movie={movie} />
+              </li>
+            ))}
+          </ul>
+          <Pagination page={page} totalPages={totalPages} hrefFor={(p) => moviesHref(genre, p)} />
+        </>
+      )}
     </div>
   );
 };

@@ -1,8 +1,9 @@
 "use client";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 import Spinner from "./Spinner";
 import Movie from "./Movie";
+import Marquee from "./Marquee";
+import Link from "next/link";
 
 const TrendingMovies = () => {
   const [movies, setMovies] = useState([]);
@@ -49,20 +50,30 @@ const TrendingMovies = () => {
     }
   }, [movies]);
   return (
-    <section className="bg-blue-50 px-4 pt-6 pb-10">
-      <div className="container-xl lg:container  m-auto ">
-        <h2 className="text-3xl font-bold text-blue-500 mb-6 text-center">
-          Trending movies
-        </h2>
-        {loading && <Spinner loading={loading} />}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {movies.length === 0 && (
-            <h1 className="text-center text-2xl font-bold mt-10">No movies</h1>
-          )}
-          {movies &&
-            movies.map((movie) => <Movie movie={movie} key={movie.id} />)}
-        </div>
+    <section className="shell pb-6 pt-10 md:pt-14">
+      <Marquee lines={["NOW SHOWING", "TRENDING TODAY"]} />
+      <div className="mt-12 flex items-baseline justify-between gap-4 md:mt-16">
+        <h2>Trending today</h2>
+        <Link href="/movies" className="text-sm text-beam hover:underline">
+          Browse by genre
+        </Link>
       </div>
+      <p className="mt-2 max-w-prose text-muted">
+        The films and shows people are watching most right now, ranked by TMDB.
+      </p>
+      {loading && <Spinner loading={loading} />}
+      {!loading && movies.length === 0 && (
+        <p className="mt-10 text-muted">
+          Trending titles couldn&apos;t load. Check your connection and refresh the page.
+        </p>
+      )}
+      <ol className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-3 lg:grid-cols-5">
+        {movies.map((movie, i) => (
+          <li key={movie.id}>
+            <Movie movie={movie} rank={i + 1} />
+          </li>
+        ))}
+      </ol>
     </section>
   );
 };

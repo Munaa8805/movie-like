@@ -1,14 +1,15 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Spinner from "./Spinner";
+import { moviesHref } from "./AllMovies";
 import { useGlobalContext } from "@/context/GlobalContext";
 
 const Sidebar = () => {
   const [loading, setLoading] = useState(true);
+  const selectedGenre = Number(useSearchParams().get("genre")) || null;
   const {
-    selectedGenre,
-    setSelectedGenre,
     globalGenresType,
     setGlobalGenresType,
   } = useGlobalContext();
@@ -46,61 +47,31 @@ const Sidebar = () => {
       fetchGenresData();
     }
   }, [globalGenresType]);
-  const selectedHandler = (id) => {
-    setSelectedGenre(id);
-  };
   return (
-    <div className="h-full flex flex-col gap-6 px-3 pb-4">
-      <section className="h-[50vh] mb-4">
-        <h1>Genres</h1>
-        <ul className="h-[50vh] space-y-2 font-medium overflow-scroll bg-green-400">
-          {globalGenresType.length === 0 && (
-            <li>
-              <a
-                href="#"
-                className="flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
+    <nav aria-label="Genres" className="md:sticky md:top-6">
+      <h2 className="mb-3 text-xl text-muted md:text-2xl">Genres</h2>
+      {loading && globalGenresType.length === 0 && <Spinner loading />}
+      <ul className="flex gap-2 overflow-x-auto pb-2 md:flex-col md:gap-0.5 md:overflow-visible md:pb-0">
+        {[{ id: null, name: "All genres" }, ...globalGenresType].map((item) => {
+          const active = selectedGenre === item.id;
+          return (
+            <li key={item.id ?? "all"} className="shrink-0">
+              <Link
+                href={moviesHref(item.id, 1)}
+                aria-current={active ? "page" : undefined}
+                className={`block w-full whitespace-nowrap rounded-full border px-3 py-1.5 text-sm transition-colors md:rounded-none md:border-0 md:border-l-2 md:px-3 md:py-2 md:text-base ${
+                  active
+                    ? "border-bulb bg-bulb text-house md:bg-velvet md:text-bulb"
+                    : "border-seam text-ticket hover:text-beam md:border-transparent"
+                }`}
               >
-                <span className="ms-3">No genre</span>
-              </a>
+                {item.name}
+              </Link>
             </li>
-          )}
-          {globalGenresType &&
-            globalGenresType.map((item) => {
-              return (
-                <li
-                  key={item.id}
-                  onClick={() => selectedHandler(item.id)}
-                  className={
-                    selectedGenre === item.id ? "bg-mainBackground" : ""
-                  }
-                >
-                  <a
-                    href="#"
-                    className={`flex items-center p-2 ${
-                      selectedGenre === item.id ? "text-white" : "text-gray-900"
-                    } rounded-lg hover:bg-mainBackground hover:text-white group`}
-                  >
-                    <span className="ms-3">{item.name}</span>
-                  </a>
-                </li>
-              );
-            })}
-        </ul>
-      </section>
-      <section className="pt-4">
-        <h1>Released Date</h1>
-        <ul className="space-y-2 font-medium">
-          <li>
-            <a
-              href="#"
-              className="flex items-center p-2 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group"
-            >
-              <span className="ms-3">Span</span>
-            </a>
-          </li>
-        </ul>
-      </section>
-    </div>
+          );
+        })}
+      </ul>
+    </nav>
   );
 };
 

@@ -2,58 +2,49 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { FaStar } from "react-icons/fa";
 
-const Movie = ({ movie }) => {
+const Movie = ({ movie, rank }) => {
+  const title = movie.title || movie.name || "Untitled";
+  const date = movie.release_date || movie.first_air_date;
+  const year = date ? date.slice(0, 4) : null;
+
   return (
-    <Link
-      href={`/movies/${movie.id}`}
-      className="group bg-gray-200 rounded overflow-hidden"
-    >
-      <div className="aspect-h-1 aspect-w-1 w-full overflow-hidden rounded-t-lg bg-gray-200 xl:aspect-h-8 xl:aspect-w-7">
-        <Image
-          src={`https://image.tmdb.org/t/p/original/${movie.poster_path}`}
-          className="h-full w-full object-cover object-center group-hover:opacity-75"
-          width={0}
-          height={0}
-          sizes="100vw"
-          alt={movie.title}
-        />
+    <Link href={`/movies/${movie.id}`} className="group block rounded-sm">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-sm bg-velvet ring-1 ring-seam">
+        {movie.poster_path ? (
+          <Image
+            src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            fill
+            sizes="(min-width: 976px) 20vw, (min-width: 768px) 30vw, 50vw"
+            alt=""
+          />
+        ) : (
+          <div className="grid h-full place-items-center p-4 text-center font-display text-2xl font-extrabold text-muted">
+            {title}
+          </div>
+        )}
+        {rank ? (
+          <span className="absolute left-0 top-0 bg-house/85 px-2.5 py-1 font-display text-2xl font-black leading-none text-milk">
+            {rank}
+          </span>
+        ) : null}
       </div>
-
-      <div className="px-2 cursor-pointer">
-        <h3 className="mt-4 text-xl text-gray-700 font-bold">
-          Title :{" "}
-          {
-            <span className="font-medium ">
-              {movie.title ? movie.title : "No title"}
-            </span>
-          }
-        </h3>
-        <p className="mt-1 text-md font-medium text-gray-700 line-clamp-2">
-          <span className="font-bold"> Description :</span>{" "}
-          <span className="text-md text-gray-700 text-sm">
-            {movie.overview}
+      <h3 className="mt-3 line-clamp-2 text-base leading-snug group-hover:text-beam">{title}</h3>
+      <p className="mt-1 flex items-center gap-3 text-sm text-muted">
+        {year && <span>{year}</span>}
+        {movie.vote_average ? (
+          <span className="flex items-center gap-1 text-bulb">
+            <FaStar aria-hidden="true" className="h-3 w-3" />
+            <span>{movie.vote_average.toFixed(1)}</span>
+            <span className="sr-only">out of 10</span>
           </span>
-        </p>
-        <div className="flex justify-between mx-4">
-          <span className="font-bold text-gray-700">Langugage : </span>{" "}
-          <span className="text-xl">
-            {movie.original_language ? movie.original_language : "Eng"}
-          </span>
-        </div>
-        <div className="flex justify-between mx-4">
-          <span className="font-bold  text-gray-700">Release Date : </span>{" "}
-          <span className="">
-            {movie.release_date ? movie.release_date : ""}
-          </span>
-        </div>
-        <div className="flex justify-between mx-4">
-          <span className="font-bold  text-gray-700">Vote average : </span>{" "}
-          <span className="">
-            {movie.vote_average ? movie.vote_average.toFixed(2) : ""}
-          </span>
-        </div>
-      </div>
+        ) : null}
+        {movie.original_language && (
+          <span className="uppercase">{movie.original_language}</span>
+        )}
+      </p>
     </Link>
   );
 };

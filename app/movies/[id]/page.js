@@ -4,7 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import Spinner from "@/app/components/Spinner";
-import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
+import SimilarMovies from "@/app/components/SimilarMovies";
+import { FaArrowLeft, FaStar } from "react-icons/fa";
 import EigtheenPlus from "../../assets/18.png";
 
 const MovieDetail = () => {
@@ -14,6 +15,7 @@ const MovieDetail = () => {
   useEffect(() => {
     const fetchMovieData = async () => {
       if (!id) return;
+      setLoading(true);
       try {
         const url = `https://api.themoviedb.org/3/movie/${id}?language=en-US`;
         const options = {
@@ -32,178 +34,161 @@ const MovieDetail = () => {
           throw new Error("Failed to fetch data");
         }
         let result = await res.json();
-        console.log("detail result", result);
         setMovie(result);
       } catch (error) {
         console.log("Movie detail error", error);
+        setMovie(null);
       } finally {
         setLoading(false);
       }
     };
-    if (movie === null) {
-      fetchMovieData();
-    }
-  }, [id, movie]);
+    fetchMovieData();
+    window.scrollTo({ top: 0 });
+  }, [id]);
   if (loading) {
-    return (
-      <div className="container flex flex-col justify-center items-center w-full h-[100%] mx-auto">
-        <Spinner />
-      </div>
-    );
+    return <Spinner />;
   }
   if (movie === null) {
     return (
-      <div className="text-center text-2xl font-bold mt-10">
-        Movie not found
-      </div>
+      <section className="shell py-16">
+        <h1 className="text-4xl">Movie not found</h1>
+        <p className="mt-3 text-muted">This movie may have been removed from TMDB.</p>
+        <Link href="/movies" className="mt-6 inline-block text-beam hover:underline">
+          Back to movies
+        </Link>
+      </section>
     );
   }
 
+  const year = movie.release_date ? movie.release_date.slice(0, 4) : null;
+  const hours = movie.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : null;
+  const facts = [
+    ["Released", movie.release_date],
+    ["Runtime", hours],
+    ["Language", movie.spoken_languages?.map((l) => l.english_name || l.name).join(", ")],
+    ["Revenue", movie.revenue ? `$${movie.revenue.toLocaleString()}` : null],
+    ["Votes", movie.vote_count ? movie.vote_count.toLocaleString() : null],
+  ].filter(([, v]) => v);
+
   return (
-    <div>
-      <section>
-        <div className="container m-auto py-6 px-6">
-          <Link
-            href="/movies"
-            className="text-blue-500 hover:text-blue-600 flex items-center"
-          >
-            <FaArrowLeft className="mr-2" /> Back to Movies
+    <article>
+      <div className="relative h-56 overflow-hidden md:h-80">
+        {movie.backdrop_path && (
+          <Image
+            src={`https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`}
+            alt=""
+            fill
+            sizes="100vw"
+            priority
+            className="object-cover opacity-50"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-house" />
+        <div className="shell relative pt-6">
+          <Link href="/movies" className="inline-flex items-center gap-2 text-sm text-ticket hover:text-beam">
+            <FaArrowLeft aria-hidden="true" /> Back to movies
           </Link>
         </div>
-      </section>
-      <section className="container flex flex-row m-auto gap-6 mb-4">
-        <div className="w-1/2">
-          <Image
-            src={`https://image.tmdb.org/t/p/original/${movie.poster_path}`}
-            alt={movie.title}
-            className="h-[100%] w-full rounded-md object-cover"
-            width={0}
-            height={0}
-            sizes="100vw"
-            priority={true}
-          />
-        </div>
-        <div className="w-1/2 relative">
-          {movie.adult ? (
-            <div className="absolute top-2 right-0">
-              <Image
-                src={EigtheenPlus}
-                alt="eightten"
-                className="h-10 w-10"
-                width={0}
-                height={0}
-                sizes="100vw"
-                priority={true}
-              />
-            </div>
-          ) : null}
-          <h2>{movie.title}</h2>
-          <h3 className="font-normal text-justify">{movie.overview}</h3>
-          <p>
-            Released date :{" "}
-            <span className="font-bold">{movie.release_date}</span>
-          </p>
-          <p>
-            Language :{" "}
-            {movie.spoken_languages.map((language) => {
-              return <span className="font-bold">{language.name} </span>;
-            })}
-          </p>
-          <p>
-            Revenue :{" "}
-            <span className="font-bold">
-              {movie.revenue ? `$${movie.revenue.toLocaleString()}` : "0"}
-            </span>
-          </p>
-          <p>
-            Run time :{" "}
-            <span className="font-bold">
-              {movie.runtime ? `${movie.runtime} min` : "0"}
-            </span>
-          </p>
-          <p>
-            Vote average :{" "}
-            <span className="font-bold">
-              {movie.vote_average
-                ? `${movie.vote_average.toFixed(2)} of 9`
-                : ""}
-            </span>
-          </p>
-          <p>
-            Vote count :{" "}
-            <span className="font-bold">
-              {movie.vote_count
-                ? `${movie.vote_count.toLocaleString()} views`
-                : ""}
-            </span>
-          </p>
+      </div>
 
-          <ul className="py-4">
-            {movie.genres.length > 1 ? "Genres : " : "Genre : "}
-
-            {movie.genres &&
-              movie.genres.map((genre) => {
-                return (
-                  <li
-                    className="inline-block indent-2 hover:cursor-pointer"
-                    key={genre.id}
-                  >
-                    <span className="bg-red-400 rounded-md px-4 py-2 text-white">
-                      {genre.name}
-                    </span>
-                  </li>
-                );
-              })}
-          </ul>
-          <h3>Production company :</h3>
-          <div className="w-full overflow-x-scroll">
-            <ul className="flex gap-6">
-              {movie.production_companies.map((company) => {
-                return (
-                  <li className="w-40 bg-gray-300 p-4 rounded-md  hover:cursor-pointer text-sm text-white">
-                    {company.logo_path ? (
-                      <div className="rounded-sm h-25 w-full overflow-hidden mb-4">
-                        <Image
-                          src={`https://image.tmdb.org/t/p/original/${company.logo_path}}`}
-                          alt={movie.title}
-                          className="h-[100%] w-full object-contain"
-                          width={0}
-                          height={0}
-                          sizes="100vw"
-                          priority={true}
-                        />
-                      </div>
-                    ) : null}
-
-                    <p>
-                      <span className="font-bold">Name :</span> {company.name}
-                    </p>
-                    <p>
-                      <span className="font-bold"> Country :</span>{" "}
-                      {company.origin_country}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          {movie.homepage ? (
-            <div className="flex justify-end ">
-              <Link
-                href={movie.homepage}
-                target="_blank"
-                className="text-blue-500 hover:text-blue-600 flex items-center hover:cursor-pointer"
-              >
-                <FaArrowRight className="mr-2" />
-                Home page
-              </Link>
-            </div>
-          ) : (
-            <div></div>
+      <div className="shell -mt-32 grid gap-8 md:-mt-48 md:grid-cols-[minmax(0,18rem)_1fr] md:gap-12">
+        <div className="relative mx-auto aspect-[2/3] w-48 overflow-hidden rounded-sm bg-velvet shadow-2xl ring-1 ring-seam md:w-full">
+          {movie.poster_path && (
+            <Image
+              src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`}
+              alt={`${movie.title} poster`}
+              fill
+              sizes="(min-width: 768px) 18rem, 12rem"
+              priority
+              className="object-cover"
+            />
           )}
         </div>
-      </section>
-    </div>
+
+        <div className="md:pt-40">
+          <h1 className="text-5xl md:text-7xl">{movie.title}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-4 text-muted">
+            {year && <span>{year}</span>}
+            {movie.vote_average ? (
+              <span className="flex items-center gap-1.5 text-bulb">
+                <FaStar aria-hidden="true" />
+                {movie.vote_average.toFixed(1)}
+                <span className="text-muted">/ 10</span>
+              </span>
+            ) : null}
+            {movie.adult ? (
+              <Image src={EigtheenPlus} alt="Adults only" className="h-7 w-7" />
+            ) : null}
+          </p>
+          {movie.tagline && <p className="mt-6 font-display text-2xl font-extrabold text-milk">{movie.tagline}</p>}
+          <p className="mt-4 max-w-prose text-lg leading-relaxed">{movie.overview}</p>
+
+          {movie.genres?.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Genres">
+              {movie.genres.map((genre) => (
+                <li key={genre.id} className="chip">
+                  {genre.name}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <dl className="mt-10 grid max-w-2xl grid-cols-2 gap-x-8 gap-y-5 border-t border-seam pt-6 sm:grid-cols-3">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="mt-1 font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {movie.production_companies?.length > 0 && (
+            <section className="mt-12">
+              <h2 className="text-2xl md:text-3xl">Made by</h2>
+              <ul className="mt-4 flex flex-wrap gap-3">
+                {movie.production_companies.map((company) => (
+                  <li
+                    key={company.id}
+                    className="flex items-center gap-3 rounded-sm bg-velvet px-4 py-3 text-sm"
+                  >
+                    {company.logo_path && (
+                      <span className="relative h-7 w-16 rounded-sm bg-milk">
+                        <Image
+                          src={`https://image.tmdb.org/t/p/w185${company.logo_path}`}
+                          alt=""
+                          fill
+                          sizes="64px"
+                          className="object-contain p-1"
+                        />
+                      </span>
+                    )}
+                    <span>
+                      {company.name}
+                      {company.origin_country && (
+                        <span className="ml-2 text-muted">{company.origin_country}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {movie.homepage && (
+            <a
+              href={movie.homepage}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-10 inline-block rounded-sm bg-bulb px-5 py-3 font-semibold text-house hover:bg-milk"
+            >
+              Visit official site
+            </a>
+          )}
+        </div>
+      </div>
+
+      <SimilarMovies genre={movie.genres?.[0]} excludeId={movie.id} />
+    </article>
   );
 };
 
