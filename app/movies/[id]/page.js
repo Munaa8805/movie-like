@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import Spinner from "@/app/components/Spinner";
 import SimilarMovies from "@/app/components/SimilarMovies";
+import Cast from "@/app/components/Cast";
 import { FaArrowLeft, FaStar } from "react-icons/fa";
 import EigtheenPlus from "../../assets/18.png";
 
@@ -17,7 +18,7 @@ const MovieDetail = () => {
       if (!id) return;
       setLoading(true);
       try {
-        const url = `https://api.themoviedb.org/3/movie/${id}?language=en-US`;
+        const url = `https://api.themoviedb.org/3/movie/${id}?language=en-US&append_to_response=credits`;
         const options = {
           method: "GET",
           headers: {
@@ -186,6 +187,8 @@ const MovieDetail = () => {
           )}
         </div>
       </div>
+
+      <Cast cast={movie.credits?.cast} />
 
       <SimilarMovies genre={movie.genres?.[0]} excludeId={movie.id} />
     </article>

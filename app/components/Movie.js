@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaStar } from "react-icons/fa";
 
-const Movie = ({ movie, rank }) => {
+const Movie = ({ movie, rank, role }) => {
   const title = movie.title || movie.name || "Untitled";
   const date = movie.release_date || movie.first_air_date;
   const year = date ? date.slice(0, 4) : null;
@@ -32,6 +32,7 @@ const Movie = ({ movie, rank }) => {
         ) : null}
       </div>
       <h3 className="mt-3 line-clamp-2 text-base leading-snug group-hover:text-beam">{title}</h3>
+      {role && <p className="mt-0.5 line-clamp-1 text-sm text-ticket/80">as {role}</p>}
       <p className="mt-1 flex items-center gap-3 text-sm text-muted">
         {year && <span>{year}</span>}
         {movie.vote_average ? (
