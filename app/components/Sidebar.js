@@ -8,7 +8,10 @@ import { useGlobalContext } from "@/context/GlobalContext";
 
 const Sidebar = () => {
   const [loading, setLoading] = useState(true);
-  const selectedGenre = Number(useSearchParams().get("genre")) || null;
+  const searchParams = useSearchParams();
+  // While searching, no genre applies, so none is highlighted
+  const searching = Boolean((searchParams.get("q") || "").trim());
+  const selectedGenre = Number(searchParams.get("genre")) || null;
   const {
     globalGenresType,
     setGlobalGenresType,
@@ -53,7 +56,7 @@ const Sidebar = () => {
       {loading && globalGenresType.length === 0 && <Spinner loading />}
       <ul className="flex gap-2 overflow-x-auto pb-2 md:flex-col md:gap-0.5 md:overflow-visible md:pb-0">
         {[{ id: null, name: "All genres" }, ...globalGenresType].map((item) => {
-          const active = selectedGenre === item.id;
+          const active = !searching && selectedGenre === item.id;
           return (
             <li key={item.id ?? "all"} className="shrink-0">
               <Link

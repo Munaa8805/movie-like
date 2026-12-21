@@ -5,13 +5,16 @@ import { useGlobalContext } from "@/context/GlobalContext";
 import Spinner from "./Spinner";
 import Movie from "./Movie";
 import Pagination from "./Pagination";
+import MovieSearch from "./MovieSearch";
 
-// TMDB's discover endpoint refuses pages above 500
+// TMDB's discover and search endpoints refuse pages above 500
 const MAX_PAGES = 500;
 
-export function moviesHref(genre, page) {
+// TMDB search can't filter by genre, so a query takes precedence over a genre
+export function moviesHref(genre, page, query) {
   const params = new URLSearchParams();
-  if (genre) params.set("genre", genre);
+  if (query) params.set("q", query);
+  else if (genre) params.set("genre", genre);
   if (page && page > 1) params.set("page", page);
   const qs = params.toString();
   return qs ? `/movies?${qs}` : "/movies";
@@ -19,7 +22,8 @@ export function moviesHref(genre, page) {
 
 const AllMovies = () => {
   const searchParams = useSearchParams();
-  const genre = Number(searchParams.get("genre")) || null;
+  const query = (searchParams.get("q") || "").trim();
+  const genre = query ? null : Number(searchParams.get("genre")) || null;
   const page = Math.min(Math.max(Number(searchParams.get("page")) || 1, 1), MAX_PAGES);
 
   const [loading, setLoading] = useState(true);
@@ -37,13 +41,19 @@ const AllMovies = () => {
       try {
         const params = new URLSearchParams({
           language: "en-US",
-          sort_by: "popularity.desc",
           include_adult: "false",
           page: String(page),
         });
-        if (genre) params.set("with_genres", String(genre));
+        let endpoint = "discover/movie";
+        if (query) {
+          endpoint = "search/movie";
+          params.set("query", query);
+        } else {
+          params.set("sort_by", "popularity.desc");
+          if (genre) params.set("with_genres", String(genre));
+        }
 
-        const res = await fetch(`https://api.themoviedb.org/3/discover/movie?${params}`, {
+        const res = await fetch(`https://api.themoviedb.org/3/${endpoint}?${params}`, {
           method: "GET",
           signal: controller.signal,
           headers: {
@@ -71,22 +81,33 @@ const AllMovies = () => {
     fetchGenreMovies();
     window.scrollTo({ top: 0 });
     return () => controller.abort();
-  }, [genre, page]);
+  }, [genre, page, query]);
 
   const genreName = globalGenresType.find((g) => g.id === genre)?.name;
 
   return (
     <div className="w-full">
-      <h1 className="text-4xl md:text-6xl">{genreName ? genreName : "Popular now"}</h1>
+      <MovieSearch />
+      <h1 className="mt-8 break-words text-4xl md:text-6xl">
+        {query ? `\u201c${query}\u201d` : genreName ? genreName : "Popular now"}
+      </h1>
       <p className="mt-2 text-muted">
-        {genreName
+        {query
+          ? loading
+            ? "Searching\u2026"
+            : `${totalResults.toLocaleString()} ${totalResults === 1 ? "movie matches" : "movies match"} your search.`
+          : genreName
           ? `${totalResults.toLocaleString()} ${genreName.toLowerCase()} movies, most popular first.`
-          : "Pick a genre to narrow the list."}
+          : "Search by title, or pick a genre to narrow the list."}
       </p>
       {loading && <Spinner loading={loading} />}
       {!loading && error && <p className="mt-10 text-muted">{error}</p>}
       {!loading && !error && datas.length === 0 && (
-        <p className="mt-10 text-muted">No movies found on this page. Try another genre or go back to page 1.</p>
+        <p className="mt-10 text-muted">
+          {query
+            ? "No movies match that title. Check the spelling or try a shorter search."
+            : "No movies found on this page. Try another genre or go back to page 1."}
+        </p>
       )}
       {!loading && (
         <>
@@ -97,7 +118,7 @@ const AllMovies = () => {
               </li>
             ))}
           </ul>
-          <Pagination page={page} totalPages={totalPages} hrefFor={(p) => moviesHref(genre, p)} />
+          <Pagination page={page} totalPages={totalPages} hrefFor={(p) => moviesHref(genre, p, query)} />
         </>
       )}
     </div>
